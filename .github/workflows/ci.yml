@@ -233,7 +233,7 @@ jobs:
           python3 -m venv "${RUNNER_TEMP}/sbom-venv"
           "${RUNNER_TEMP}/sbom-venv/bin/python" -m pip install \
             --index-url https://pypi.org/simple \
-            cyclonedx-python-lib==11.11.0
+            cyclonedx-python-lib==11.14.0
           "${RUNNER_TEMP}/sbom-venv/bin/python" scripts/generate-release-sbom.py \
             --package "dist/VkLayerNeuralStatistics-${PACKAGE_SUFFIX}.tar.gz" \
             --target "${PACKAGE_SUFFIX}" \
