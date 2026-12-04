@@ -1,0 +1,55 @@
+name: Sync release tag to public repo
+run-name: Publish ${{ inputs.release-tag }} to the public repository
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-tag:
+        description: "Approved internal tag to publish (vMAJOR.MINOR.PATCH)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-release-tag-${{ inputs.release-tag }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'Arm-Debug/vulkan-layer-neural-statistics' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      RELEASE_TAG: ${{ inputs.release-tag }}
+    steps:
+      - name: Checkout internal tags
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: internal
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify stable tag and report its commit
+        shell: bash
+        working-directory: internal
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Expected a stable tag in the form vMAJOR.MINOR.PATCH.' >&2
+            exit 1
+          fi
+          git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}"
+
+      - name: Checkout public repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: arm/vulkan-layer-neural-statistics
+          path: public
+          token: ${{ secrets.ARM_ORG_TOKEN }}
+
+      - name: Push only the selected tag
+        working-directory: public
+        run: |
+          ref="refs/tags/$RELEASE_TAG"
+          git fetch --no-tags ../internal "$ref:$ref"
+          git -c push.followTags=false push origin "$ref:$ref"

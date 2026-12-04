@@ -3,8 +3,9 @@ name: Trigger Release
 # Release flow:
 # - Run this workflow from the private repository.
 # - It creates and pushes a version bump commit and release tag.
-# - The sync workflow mirrors the commit and tag to the public repository.
-# - The tag push in the public repository triggers the public GitHub release.
+# - Main commits sync automatically. The release tag stays private.
+# - After approval for release, run "Sync release tag to public repo" from main
+#   with the approved tag. Public CI builds the packages and publishes the GitHub Release.
 
 on:
   workflow_dispatch:
