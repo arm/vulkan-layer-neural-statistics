@@ -16,6 +16,8 @@ jobs:
   static_checks:
     name: Static Checks
     runs-on: ubuntu-24.04
+    outputs:
+      framework_sha: ${{ steps.framework.outputs.sha }}
 
     steps:
       - name: Checkout
@@ -60,6 +62,17 @@ jobs:
         run: |
           python3 -m json.tool manifest.json >/dev/null
 
+      # Resolve the latest hash of libGPULayers so that we can use it consistently across the rest of the workflow
+      # (otherwise separate clones could end up with different hashes!)
+      - name: Resolve libGPULayers default branch
+        id: framework
+        shell: bash
+        run: |
+          sha=$(git ls-remote --exit-code https://github.com/ARM-software/libGPULayers.git HEAD | cut -f1)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "libGPULayers: $sha"
+
   native_linux:
     name: Native Linux
     needs:
@@ -84,10 +97,16 @@ jobs:
             python3-pyparsing
 
       - name: Checkout libGPULayers
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ARM-software/libGPULayers
+          ref: ${{ needs.static_checks.outputs.framework_sha }}
+          path: libGPULayers
+          persist-credentials: false
+
+      - name: Assemble layer workspace
         run: |
           set -eux
-          rm -rf libGPULayers
-          git clone --depth 1 https://github.com/ARM-software/libGPULayers.git libGPULayers
           rm -rf libGPULayers/layer_neural_statistics
           cp -a layer_neural_statistics libGPULayers/layer_neural_statistics
           source_commit="$(git --git-dir=layer_neural_statistics/.git rev-parse HEAD)"
@@ -123,7 +142,7 @@ jobs:
   build-packages:
     name: Build ${{ matrix.package_suffix }}
     needs:
-      - native_linux
+      - static_checks
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -180,10 +199,16 @@ jobs:
           fi
 
       - name: Checkout libGPULayers
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ARM-software/libGPULayers
+          ref: ${{ needs.static_checks.outputs.framework_sha }}
+          path: libGPULayers
+          persist-credentials: false
+
+      - name: Assemble layer workspace
         run: |
           set -eux
-          rm -rf libGPULayers
-          git clone --depth 1 https://github.com/ARM-software/libGPULayers.git libGPULayers
           rm -rf libGPULayers/layer_neural_statistics
           cp -a layer_neural_statistics libGPULayers/layer_neural_statistics
           source_commit="$(git --git-dir=layer_neural_statistics/.git rev-parse HEAD)"
@@ -260,6 +285,7 @@ jobs:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/')
     needs:
+      - native_linux
       - build-packages
     runs-on: ubuntu-24.04
     permissions:
@@ -326,6 +352,7 @@ jobs:
     name: Sync commits to public repo
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository_owner != 'arm'
     needs:
+      - native_linux
       - build-packages
     runs-on: ubuntu-latest
     steps:
@@ -357,6 +384,7 @@ jobs:
     name: Sync release tags to public repo
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && github.repository_owner != 'arm'
     needs:
+      - native_linux
       - build-packages
     runs-on: ubuntu-latest
     steps:
