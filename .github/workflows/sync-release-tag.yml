@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       release-tag:
-        description: "Approved internal tag to publish (vMAJOR.MINOR.PATCH)"
+        description: "Approved internal release tag to publish, e.g. v1.2.3 or v1.2.3-rc1"
         required: true
         type: string
 
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   sync:
-    if: github.repository == 'Arm-Debug/vulkan-layer-neural-statistics' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Arm-Debug/vulkan-layer-neural-statistics'
     runs-on: ubuntu-24.04
     env:
       RELEASE_TAG: ${{ inputs.release-tag }}
@@ -30,12 +30,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify stable tag and report its commit
+      - name: Verify selected tag and report its commit
         shell: bash
         working-directory: internal
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo 'Expected a stable tag in the form vMAJOR.MINOR.PATCH.' >&2
+          if [[ "$RELEASE_TAG" != v*.*.* ]] || ! git check-ref-format "refs/tags/$RELEASE_TAG"; then
+            echo 'Expected a release tag such as v1.2.3 or v1.2.3-rc1.' >&2
             exit 1
           fi
           git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}"
