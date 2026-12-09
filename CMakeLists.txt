@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.19)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-project(VkLayerNeuralStatistics VERSION 1.0.0)
+project(VkLayerNeuralStatistics VERSION 1.1.0)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
     message(FATAL_ERROR "VkLayerNeuralStatistics requires Linux or Android")
