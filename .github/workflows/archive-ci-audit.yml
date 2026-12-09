@@ -69,7 +69,7 @@ jobs:
   archive:
     needs: check-release-tag
     if: needs.check-release-tag.outputs.eligible == 'true'
-    runs-on: ${{ vars.LINUX_RUNNER || vars.UBUNTU_RUNNER || 'self-hosted-ubuntu-latest' }}
+    runs-on: self-hosted-ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Import archive settings from Vault
