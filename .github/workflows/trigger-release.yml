@@ -94,7 +94,7 @@ jobs:
         run: |
           sed -i -E "s/^(project\\(VkLayerNeuralStatistics VERSION )[0-9]+\\.[0-9]+\\.[0-9]+(\\).*)$/\\1${VERSION}\\2/" CMakeLists.txt
           git add CMakeLists.txt
-          git commit -m "Update CMake project version to v${VERSION}"
+          git commit -m "bump: update CMake project version to v${VERSION}"
           git push "https://x-access-token:${APP_TOKEN}@github.com/${REPOSITORY}.git" "HEAD:${REF_NAME}"
 
       - name: Tag new release
