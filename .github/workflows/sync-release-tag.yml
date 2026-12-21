@@ -46,10 +46,14 @@ jobs:
           repository: arm/vulkan-layer-neural-statistics
           path: public
           token: ${{ secrets.ARM_ORG_TOKEN }}
+          persist-credentials: false
 
       - name: Push only the selected tag
         working-directory: public
+        env:
+          GH_TOKEN: ${{ secrets.ARM_ORG_TOKEN }}
         run: |
+          gh auth setup-git
           ref="refs/tags/$RELEASE_TAG"
           git fetch --no-tags ../internal "$ref:$ref"
           git -c push.followTags=false push origin "$ref:$ref"
